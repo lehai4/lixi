@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+import { withErrors } from "@/lib/api";
 import { store } from "@/lib/store";
 import { randomWish } from "@/lib/wishes";
 
-export async function POST(req: Request, ctx: RouteContext<"/api/envelopes/[id]/claim">) {
+export const POST = withErrors(async (req: Request, ctx: RouteContext<"/api/envelopes/[id]/claim">) => {
   const { id } = await ctx.params;
   const body = await req.json().catch(() => null);
 
@@ -19,4 +20,4 @@ export async function POST(req: Request, ctx: RouteContext<"/api/envelopes/[id]/
     return NextResponse.json({ error: "Hết bao rồi, chậm chân mất rồi 😢" }, { status: 409 });
   }
   return NextResponse.json(result);
-}
+});

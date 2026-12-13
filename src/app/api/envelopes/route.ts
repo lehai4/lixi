@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
+import { withErrors } from "@/lib/api";
 import { store } from "@/lib/store";
 import { splitFixed, splitRandom, UNIT } from "@/lib/split";
 
 const MAX_COUNT = 100;
 const MAX_TOTAL = 100_000_000;
 
-export async function POST(req: Request) {
+export const POST = withErrors(async (req: Request) => {
   const body = await req.json().catch(() => null);
   if (!body) return bad("Dữ liệu không hợp lệ");
 
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
   const values = mode === "fixed" ? splitFixed(amount, count) : splitRandom(amount, count);
   const env = await store.createEnvelope({ senderName, message, mode, values });
   return NextResponse.json({ id: env.id, adminKey: env.adminKey }, { status: 201 });
-}
+});
 
 function bad(error: string) {
   return NextResponse.json({ error }, { status: 400 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { readJson } from "@/lib/read-json";
 import { formatVnd } from "@/lib/format";
 
 type Mode = "fixed" | "random";
@@ -32,7 +33,7 @@ export function CreateForm() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ senderName, message, mode, count, amount }),
       });
-      const data = await res.json();
+      const data = await readJson<{ id: string; adminKey: string }>(res);
       if (!res.ok) throw new Error(data.error ?? "Có lỗi xảy ra");
       const origin = window.location.origin;
       setCreated({

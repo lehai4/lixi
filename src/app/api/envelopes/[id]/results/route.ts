@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { withErrors } from "@/lib/api";
 import { store } from "@/lib/store";
 
-export async function GET(req: NextRequest, ctx: RouteContext<"/api/envelopes/[id]/results">) {
+export const GET = withErrors(async (req: NextRequest, ctx: RouteContext<"/api/envelopes/[id]/results">) => {
   const { id } = await ctx.params;
   const key = req.nextUrl.searchParams.get("key") ?? "";
 
@@ -23,4 +24,4 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/envelopes/[i
     claimedTotal: claimed.reduce((s, p) => s + p.value, 0),
     claimed,
   });
-}
+});

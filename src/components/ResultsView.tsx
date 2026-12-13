@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { readJson } from "@/lib/read-json";
 import { formatVnd } from "@/lib/format";
 
 interface Results {
@@ -27,7 +28,7 @@ export function ResultsView({ id, adminKey }: { id: string; adminKey: string }) 
         const res = await fetch(`/api/envelopes/${id}/results?key=${encodeURIComponent(adminKey)}`, {
           cache: "no-store",
         });
-        const json = await res.json();
+        const json = await readJson<Results>(res);
         if (cancelled) return;
         if (!res.ok) setError(json.error ?? "Có lỗi xảy ra");
         else {

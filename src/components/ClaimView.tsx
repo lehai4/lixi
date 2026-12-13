@@ -3,6 +3,7 @@
 import confetti from "canvas-confetti";
 import { useState } from "react";
 import { getDeviceId, saveClaim, useStoredClaim } from "@/lib/client-storage";
+import { readJson } from "@/lib/read-json";
 import { formatVnd } from "@/lib/format";
 import type { PublicEnvelope } from "@/lib/store/types";
 import { requestMotionPermission, useShake } from "@/lib/use-shake";
@@ -33,7 +34,7 @@ export function ClaimView({ envelope }: { envelope: PublicEnvelope }) {
         }),
         new Promise((r) => setTimeout(r, MIN_OPEN_MS)),
       ]);
-      const data = await res.json();
+      const data = await readJson<{ value: number; wish: string; claimedBy: string }>(res);
       if (!res.ok) throw new Error(data.error ?? "Có lỗi xảy ra");
       saveClaim(envelope.id, { value: data.value, wish: data.wish, claimedBy: data.claimedBy });
       celebrate();
