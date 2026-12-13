@@ -1,0 +1,142 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { newAdminKey, newEnvelopeId } from "../ids";
+import type { Envelope, Packet, Store } from "./types";
+
+/**
+ * Lưu trên Supabase. Chỉ chạy phía server với service role key,
+ * nên trình duyệt không bao giờ chạm trực tiếp vào DB.
+ * Schema và hàm claim_packet nằm ở supabase/schema.sql.
+ */
+let client: SupabaseClient | null = null;
+function sb(): SupabaseClient {
+  client ??= createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { persistSession: false },
+  });
+  return client;
+}
+
+interface EnvelopeRow {
+  id: string;
+  sender_name: string;
+  message: string;
+  mode: Envelope["mode"];
+  count: number;
+  admin_key: string;
+  created_at: string;
+}
+
+interface PacketRow {
+  id: string;
+  envelope_id: string;
+  value: number;
+  claimed_by: string | null;
+  device_id: string | null;
+  wish: string | null;
+  claimed_at: string | null;
+}
+
+const toEnvelope = (r: EnvelopeRow): Envelope => ({
+  id: r.id,
+  senderName: r.sender_name,
+  message: r.message,
+  mode: r.mode,
+  count: r.count,
+  adminKey: r.admin_key,
+  createdAt: r.created_at,
+});
+
+const toPacket = (r: PacketRow): Packet => ({
+  id: r.id,
+  envelopeId: r.envelope_id,
+  value: r.value,
+  claimedBy: r.claimed_by,
+  deviceId: r.device_id,
+  wish: r.wish,
+  claimedAt: r.claimed_at,
+});
+
+export const supabaseStore: Store = {
+  async createEnvelope({ senderName, message, mode, values }) {
+    const row = {
+      id: newEnvelopeId(),
+      sender_name: senderName,
+      message,
+      mode,
+      count: values.length,
+      admin_key: newAdminKey(),
+    };
+    const { data, error } = await sb().from("envelopes").insert(row).select().single();
+    if (error) throw error;
+
+    const { error: pErr } = await sb()
+      .from("packets")
+      .insert(values.map((value) => ({ envelope_id: row.id, value })));
+    if (pErr) throw pErr;
+
+    return toEnvelope(data as EnvelopeRow);
+  },
+
+  async getPublicEnvelope(id) {
+    const { data, error } = await sb()
+      .from("envelopes")
+      .select("id, sender_name, message, count")
+      .eq("id", id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+
+    const { count, error: cErr } = await sb()
+      .from("packets")
+      .select("id", { count: "exact", head: true })
+      .eq("envelope_id", id)
+      .is("claimed_by", null);
+    if (cErr) throw cErr;
+
+    return {
+      id: data.id,
+      senderName: data.sender_name,
+      message: data.message,
+      count: data.count,
+      remaining: count ?? 0,
+    };
+  },
+
+  async claim(envelopeId, name, deviceId, wish) {
+    const { data, error } = await sb().rpc("claim_packet", {
+      p_envelope_id: envelopeId,
+      p_name: name,
+      p_device_id: deviceId,
+      p_wish: wish,
+    });
+    if (error) throw error;
+
+    const r = data as { status: string; value?: number; wish?: string; claimed_by?: string };
+    if (r.status === "not_found" || r.status === "empty") return r.status;
+    return {
+      value: r.value!,
+      wish: r.wish!,
+      claimedBy: r.claimed_by!,
+      alreadyClaimed: r.status === "already",
+    };
+  },
+
+  async getResults(envelopeId, adminKey) {
+    const { data, error } = await sb()
+      .from("envelopes")
+      .select("*")
+      .eq("id", envelopeId)
+      .eq("admin_key", adminKey)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+
+    const { data: packets, error: pErr } = await sb()
+      .from("packets")
+      .select("*")
+      .eq("envelope_id", envelopeId)
+      .order("claimed_at", { ascending: true, nullsFirst: false });
+    if (pErr) throw pErr;
+
+    return { envelope: toEnvelope(data as EnvelopeRow), packets: (packets as PacketRow[]).map(toPacket) };
+  },
+};

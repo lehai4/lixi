@@ -1,26 +1,43 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-tet-red: #c8102e;
+  --color-tet-red-dark: #8b0a1f;
+  --color-tet-gold: #f6c453;
+  --color-tet-cream: #fff7e6;
+  --font-sans: var(--font-be-vietnam);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background:
+    radial-gradient(circle at 20% 10%, #e0303f 0, transparent 40%),
+    radial-gradient(circle at 80% 90%, #a10d24 0, transparent 45%),
+    #b50d26;
+  color: var(--color-tet-cream);
+  font-family: var(--font-be-vietnam), system-ui, sans-serif;
 }
+
+/* Phong bao lắc nhẹ để gợi ý "bốc tôi đi". */
+@keyframes wiggle {
+  0%, 80%, 100% { transform: rotate(0); }
+  84% { transform: rotate(-6deg); }
+  88% { transform: rotate(6deg); }
+  92% { transform: rotate(-4deg); }
+  96% { transform: rotate(4deg); }
+}
+.wiggle { animation: wiggle 2.4s ease-in-out infinite; }
+
+/* Lắc mạnh trong lúc đang mở. */
+@keyframes shake-hard {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  25% { transform: translateX(-8px) rotate(-5deg); }
+  75% { transform: translateX(8px) rotate(5deg); }
+}
+.shake-hard { animation: shake-hard 0.25s linear infinite; }
+
+/* Tờ tiền trượt lên khỏi bao. */
+@keyframes pop-up {
+  from { transform: translateY(40px) scale(0.8); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+.pop-up { animation: pop-up 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both; }

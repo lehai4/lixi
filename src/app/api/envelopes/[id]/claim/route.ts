@@ -1,0 +1,22 @@
+import { NextResponse } from "next/server";
+import { store } from "@/lib/store";
+import { randomWish } from "@/lib/wishes";
+
+export async function POST(req: Request, ctx: RouteContext<"/api/envelopes/[id]/claim">) {
+  const { id } = await ctx.params;
+  const body = await req.json().catch(() => null);
+
+  const name = String(body?.name ?? "").trim().slice(0, 40);
+  const deviceId = String(body?.deviceId ?? "").trim().slice(0, 64);
+  if (!name) return NextResponse.json({ error: "Bạn chưa nhập tên" }, { status: 400 });
+  if (!deviceId) return NextResponse.json({ error: "Thiếu mã thiết bị" }, { status: 400 });
+
+  const result = await store.claim(id, name, deviceId, randomWish());
+  if (result === "not_found") {
+    return NextResponse.json({ error: "Không tìm thấy phong bao" }, { status: 404 });
+  }
+  if (result === "empty") {
+    return NextResponse.json({ error: "Hết bao rồi, chậm chân mất rồi 😢" }, { status: 409 });
+  }
+  return NextResponse.json(result);
+}

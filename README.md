@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🧧 Lì xì online
 
-## Getting Started
+Gói phong bao lì xì (tiền ảo), gửi link cho bạn bè; người nhận nhập tên rồi bấm hoặc lắc điện thoại để bốc một bao.
+Người gửi có link riêng để xem ai bốc được bao nhiêu, tự cập nhật.
 
-First, run the development server:
+## Chạy ở máy
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Mở http://localhost:3000. Chưa cần Supabase: khi không có biến môi trường, dữ liệu được lưu trong bộ nhớ và mất khi tắt server.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Thử lắc trên điện thoại: mở bằng IP LAN của máy (ví dụ `http://192.168.1.10:3000`). Lưu ý iOS chỉ cho đọc cảm biến trên **HTTPS**,
+nên muốn thử lắc trên iPhone thì deploy lên Vercel hoặc dùng tunnel (ngrok, cloudflared).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Lưu thật bằng Supabase
 
-## Learn More
+1. Tạo project ở https://supabase.com.
+2. SQL Editor → dán nội dung `supabase/schema.sql` → Run.
+3. Chép `.env.example` thành `.env.local`, điền `SUPABASE_URL` và `SUPABASE_SERVICE_ROLE_KEY` (Project Settings → API).
+4. Khởi động lại `npm run dev`.
 
-To learn more about Next.js, take a look at the following resources:
+Trình duyệt không bao giờ gọi Supabase trực tiếp; mọi thứ đi qua API route của Next.js bằng service role key.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Cấu trúc
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Đường dẫn | Việc |
+|---|---|
+| `/` | Form tạo phong bao (`src/components/CreateForm.tsx`) |
+| `/l/[id]` | Trang người nhận bốc bao (`src/components/ClaimView.tsx`) |
+| `/l/[id]/ket-qua?key=…` | Bảng kết quả cho người gửi (`src/components/ResultsView.tsx`) |
+| `src/app/api/envelopes/…` | API: tạo, xem, bốc, xem kết quả |
+| `src/lib/store/` | Lớp lưu trữ: `memory.ts` (dev) và `supabase.ts` |
+| `src/lib/split.ts` | Chia tiền đều hoặc ngẫu nhiên (bội số 1.000đ) |
+| `src/lib/wishes.ts` | Danh sách câu chúc |
+| `supabase/schema.sql` | Bảng và hàm `claim_packet` bốc bao nguyên tử |
 
-## Deploy on Vercel
+## Chống gian lận (mức vui vẻ)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Mỗi trình duyệt có một mã thiết bị lưu trong `localStorage`, mỗi mã chỉ bốc được một bao.
+Mở tab ẩn danh hay trình duyệt khác là bốc thêm được; với tiền ảo thì chấp nhận được.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Ý tưởng làm tiếp
+
+- Gắn mã VietQR của người gửi để chuyển tiền thật
+- Chế độ "phần quà" (mỗi bao một món như "1 ly trà sữa")
+- Lưu danh sách phong bao đã tạo trên máy để không mất link kết quả
+- Realtime bằng Supabase Realtime thay cho polling 3 giây
+- Âm thanh, ảnh OG khi chia sẻ link qua Zalo/Messenger
