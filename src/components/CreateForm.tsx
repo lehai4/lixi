@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { addMyEnvelope } from "@/lib/client-storage";
 import { readJson } from "@/lib/read-json";
 import { formatVnd } from "@/lib/format";
 
@@ -17,6 +18,7 @@ export function CreateForm() {
   const [mode, setMode] = useState<Mode>("random");
   const [count, setCount] = useState(5);
   const [amount, setAmount] = useState(100_000);
+  const [realMoney, setRealMoney] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<Created | null>(null);
@@ -31,10 +33,19 @@ export function CreateForm() {
       const res = await fetch("/api/envelopes", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ senderName, message, mode, count, amount }),
+        body: JSON.stringify({ senderName, message, mode, count, amount, realMoney }),
       });
       const data = await readJson<{ id: string; adminKey: string }>(res);
       if (!res.ok) throw new Error(data.error ?? "Có lỗi xảy ra");
+      addMyEnvelope({
+        id: data.id,
+        adminKey: data.adminKey,
+        senderName: senderName.trim(),
+        count,
+        total,
+        realMoney,
+        createdAt: new Date().toISOString(),
+      });
       const origin = window.location.origin;
       setCreated({
         shareUrl: `${origin}/l/${data.id}`,
@@ -134,8 +145,26 @@ export function CreateForm() {
         Tổng cộng: <b>{formatVnd(total || 0)}</b> cho {count || 0} bao
         {mode === "random" && " (mỗi bao một số tiền khác nhau)"}.
         <br />
-        <span className="opacity-70">Đây là tiền ảo để vui thôi nhé.</span>
+        <span className="opacity-70">
+          {realMoney
+            ? "Người nhận gửi số tài khoản, bạn quét mã QR ở trang kết quả để chuyển."
+            : "Đây là tiền ảo để vui thôi nhé."}
+        </span>
       </p>
+
+      <label className="flex items-start gap-3 rounded-xl bg-tet-red/5 p-3 text-sm">
+        <input
+          type="checkbox"
+          checked={realMoney}
+          onChange={(e) => setRealMoney(e.target.checked)}
+          className="mt-0.5 h-5 w-5 accent-tet-red"
+        />
+        <span>
+          <b>💸 Lì xì tiền thật qua VietQR</b>
+          <br />
+          Người bốc được nhập số tài khoản, bạn quét QR bằng app ngân hàng để chuyển đúng số tiền.
+        </span>
+      </label>
 
       {error && <p className="rounded-lg bg-tet-red/10 p-3 text-sm font-semibold">{error}</p>}
 

@@ -13,13 +13,22 @@ export const GET = withErrors(async (req: NextRequest, ctx: RouteContext<"/api/e
   const claimed = packets
     .filter((p) => p.claimedBy)
     .sort((a, b) => (a.claimedAt! < b.claimedAt! ? -1 : 1))
-    .map((p) => ({ name: p.claimedBy, value: p.value, wish: p.wish, claimedAt: p.claimedAt }));
+    .map((p) => ({
+      id: p.id,
+      name: p.claimedBy,
+      value: p.value,
+      wish: p.wish,
+      claimedAt: p.claimedAt,
+      bank: p.bank,
+      paid: p.paid,
+    }));
 
   return NextResponse.json({
     senderName: envelope.senderName,
     message: envelope.message,
     mode: envelope.mode,
     count: envelope.count,
+    realMoney: envelope.realMoney,
     total: packets.reduce((s, p) => s + p.value, 0),
     claimedTotal: claimed.reduce((s, p) => s + p.value, 0),
     claimed,

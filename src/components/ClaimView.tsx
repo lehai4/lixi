@@ -6,7 +6,9 @@ import { getDeviceId, saveClaim, useStoredClaim } from "@/lib/client-storage";
 import { readJson } from "@/lib/read-json";
 import { formatVnd } from "@/lib/format";
 import type { PublicEnvelope } from "@/lib/store/types";
+import { playChime, unlockAudio } from "@/lib/sound";
 import { requestMotionPermission, useShake } from "@/lib/use-shake";
+import { BankForm } from "./BankForm";
 import { RedEnvelope } from "./RedEnvelope";
 
 const MIN_OPEN_MS = 1200;
@@ -23,6 +25,7 @@ export function ClaimView({ envelope }: { envelope: PublicEnvelope }) {
 
   async function open() {
     if (!canClaim) return;
+    unlockAudio();
     setOpening(true);
     setError(null);
     try {
@@ -38,6 +41,7 @@ export function ClaimView({ envelope }: { envelope: PublicEnvelope }) {
       if (!res.ok) throw new Error(data.error ?? "Có lỗi xảy ra");
       saveClaim(envelope.id, { value: data.value, wish: data.wish, claimedBy: data.claimedBy });
       celebrate();
+      playChime();
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -48,6 +52,7 @@ export function ClaimView({ envelope }: { envelope: PublicEnvelope }) {
   useShake(shakeOn && canClaim, open);
 
   async function enableShake() {
+    unlockAudio();
     const ok = await requestMotionPermission();
     setShakeOn(ok);
     setShakeMsg(ok ? "Lắc mạnh điện thoại để bốc nào! 📳" : "Máy này không hỗ trợ lắc, bấm vào bao nhé.");
@@ -62,7 +67,12 @@ export function ClaimView({ envelope }: { envelope: PublicEnvelope }) {
       </header>
 
       {claim ? (
-        <Opened claim={claim} />
+        <>
+          <Opened claim={claim} />
+          {envelope.realMoney && (
+            <BankForm envelopeId={envelope.id} senderName={envelope.senderName} claim={claim} />
+          )}
+        </>
       ) : (
         <>
           <button
@@ -76,6 +86,7 @@ export function ClaimView({ envelope }: { envelope: PublicEnvelope }) {
 
           <p className="text-sm opacity-90">
             Còn {envelope.remaining}/{envelope.count} bao
+            {envelope.realMoney && " · 💸 tiền thật, chuyển khoản qua VietQR"}
           </p>
 
           <div className="w-full space-y-3 rounded-3xl bg-tet-cream p-5 text-tet-red-dark shadow-xl">

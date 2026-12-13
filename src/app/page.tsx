@@ -1,4 +1,5 @@
 import { CreateForm } from "@/components/CreateForm";
+import { MyEnvelopes } from "@/components/MyEnvelopes";
 
 export default function Home() {
   return (
@@ -8,6 +9,7 @@ export default function Home() {
         <p className="mt-2 opacity-90">Gói phong bao, gửi link, bạn bè lắc điện thoại để bốc lộc.</p>
       </header>
       <CreateForm />
+      <MyEnvelopes />
     </main>
   );
 }

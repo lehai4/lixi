@@ -6,20 +6,33 @@ export interface Envelope {
   message: string;
   mode: SplitMode;
   count: number;
+  /** Người gửi muốn chuyển tiền thật qua VietQR. */
+  realMoney: boolean;
   /** Khoá bí mật để người gửi xem kết quả. Không bao giờ trả về cho người nhận. */
   adminKey: string;
   createdAt: string;
 }
 
+export interface BankInfo {
+  /** Mã BIN ngân hàng theo chuẩn VietQR, ví dụ 970436 (Vietcombank). */
+  bin: string;
+  account: string;
+  /** Tên chủ tài khoản, in hoa không dấu. */
+  holder: string;
+}
+
 export interface Packet {
   id: string;
   envelopeId: string;
-  /** Mệnh giá (VND, tiền ảo). */
+  /** Mệnh giá (VND). */
   value: number;
   claimedBy: string | null;
   deviceId: string | null;
   wish: string | null;
   claimedAt: string | null;
+  bank: BankInfo | null;
+  /** Người gửi đã đánh dấu là đã chuyển khoản. */
+  paid: boolean;
 }
 
 export interface PublicEnvelope {
@@ -28,6 +41,7 @@ export interface PublicEnvelope {
   message: string;
   count: number;
   remaining: number;
+  realMoney: boolean;
 }
 
 export interface ClaimResult {
@@ -42,6 +56,7 @@ export interface CreateEnvelopeInput {
   senderName: string;
   message: string;
   mode: SplitMode;
+  realMoney: boolean;
   values: number[];
 }
 
@@ -57,6 +72,10 @@ export interface Store {
     deviceId: string,
     wish: string,
   ): Promise<ClaimResult | ClaimError>;
+  /** Người nhận gắn tài khoản vào bao mình đã bốc. false nếu thiết bị này chưa bốc. */
+  setBank(envelopeId: string, deviceId: string, bank: BankInfo): Promise<boolean>;
+  /** Người gửi đánh dấu đã chuyển. false nếu sai khoá hoặc sai bao. */
+  setPaid(envelopeId: string, adminKey: string, packetId: string, paid: boolean): Promise<boolean>;
   /** Trả về null nếu sai id hoặc sai adminKey. */
   getResults(
     envelopeId: string,

@@ -21,17 +21,19 @@ function toPublic(env: Envelope, packets: Packet[]): PublicEnvelope {
     message: env.message,
     count: env.count,
     remaining: packets.filter((p) => !p.claimedBy).length,
+    realMoney: env.realMoney,
   };
 }
 
 export const memoryStore: Store = {
-  async createEnvelope({ senderName, message, mode, values }) {
+  async createEnvelope({ senderName, message, mode, realMoney, values }) {
     const env: Envelope = {
       id: newEnvelopeId(),
       senderName,
       message,
       mode,
       count: values.length,
+      realMoney,
       adminKey: newAdminKey(),
       createdAt: new Date().toISOString(),
     };
@@ -46,6 +48,8 @@ export const memoryStore: Store = {
         deviceId: null,
         wish: null,
         claimedAt: null,
+        bank: null,
+        paid: false,
       })),
     );
     return env;
@@ -76,6 +80,22 @@ export const memoryStore: Store = {
     pick.wish = wish;
     pick.claimedAt = new Date().toISOString();
     return { value: pick.value, wish, claimedBy: name, alreadyClaimed: false };
+  },
+
+  async setBank(envelopeId, deviceId, bank) {
+    const mine = db.packets.get(envelopeId)?.find((p) => p.deviceId === deviceId);
+    if (!mine) return false;
+    mine.bank = bank;
+    return true;
+  },
+
+  async setPaid(envelopeId, adminKey, packetId, paid) {
+    const env = db.envelopes.get(envelopeId);
+    if (!env || env.adminKey !== adminKey) return false;
+    const packet = db.packets.get(envelopeId)?.find((p) => p.id === packetId);
+    if (!packet) return false;
+    packet.paid = paid;
+    return true;
   },
 
   async getResults(envelopeId, adminKey) {

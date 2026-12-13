@@ -21,6 +21,7 @@ interface EnvelopeRow {
   message: string;
   mode: Envelope["mode"];
   count: number;
+  real_money: boolean;
   admin_key: string;
   created_at: string;
 }
@@ -33,6 +34,10 @@ interface PacketRow {
   device_id: string | null;
   wish: string | null;
   claimed_at: string | null;
+  bank_bin: string | null;
+  bank_account: string | null;
+  bank_holder: string | null;
+  paid: boolean;
 }
 
 const toEnvelope = (r: EnvelopeRow): Envelope => ({
@@ -41,6 +46,7 @@ const toEnvelope = (r: EnvelopeRow): Envelope => ({
   message: r.message,
   mode: r.mode,
   count: r.count,
+  realMoney: r.real_money,
   adminKey: r.admin_key,
   createdAt: r.created_at,
 });
@@ -53,16 +59,33 @@ const toPacket = (r: PacketRow): Packet => ({
   deviceId: r.device_id,
   wish: r.wish,
   claimedAt: r.claimed_at,
+  bank:
+    r.bank_bin && r.bank_account
+      ? { bin: r.bank_bin, account: r.bank_account, holder: r.bank_holder ?? "" }
+      : null,
+  paid: r.paid,
 });
 
+async function checkAdmin(envelopeId: string, adminKey: string): Promise<EnvelopeRow | null> {
+  const { data, error } = await sb()
+    .from("envelopes")
+    .select("*")
+    .eq("id", envelopeId)
+    .eq("admin_key", adminKey)
+    .maybeSingle();
+  if (error) throw error;
+  return data as EnvelopeRow | null;
+}
+
 export const supabaseStore: Store = {
-  async createEnvelope({ senderName, message, mode, values }) {
+  async createEnvelope({ senderName, message, mode, realMoney, values }) {
     const row = {
       id: newEnvelopeId(),
       sender_name: senderName,
       message,
       mode,
       count: values.length,
+      real_money: realMoney,
       admin_key: newAdminKey(),
     };
     const { data, error } = await sb().from("envelopes").insert(row).select().single();
@@ -79,7 +102,7 @@ export const supabaseStore: Store = {
   async getPublicEnvelope(id) {
     const { data, error } = await sb()
       .from("envelopes")
-      .select("id, sender_name, message, count")
+      .select("id, sender_name, message, count, real_money")
       .eq("id", id)
       .maybeSingle();
     if (error) throw error;
@@ -98,6 +121,7 @@ export const supabaseStore: Store = {
       message: data.message,
       count: data.count,
       remaining: count ?? 0,
+      realMoney: data.real_money,
     };
   },
 
@@ -120,23 +144,40 @@ export const supabaseStore: Store = {
     };
   },
 
-  async getResults(envelopeId, adminKey) {
+  async setBank(envelopeId, deviceId, bank) {
     const { data, error } = await sb()
-      .from("envelopes")
-      .select("*")
-      .eq("id", envelopeId)
-      .eq("admin_key", adminKey)
-      .maybeSingle();
+      .from("packets")
+      .update({ bank_bin: bank.bin, bank_account: bank.account, bank_holder: bank.holder })
+      .eq("envelope_id", envelopeId)
+      .eq("device_id", deviceId)
+      .select("id");
     if (error) throw error;
-    if (!data) return null;
+    return (data ?? []).length > 0;
+  },
 
-    const { data: packets, error: pErr } = await sb()
+  async setPaid(envelopeId, adminKey, packetId, paid) {
+    if (!(await checkAdmin(envelopeId, adminKey))) return false;
+    const { data, error } = await sb()
+      .from("packets")
+      .update({ paid })
+      .eq("envelope_id", envelopeId)
+      .eq("id", packetId)
+      .select("id");
+    if (error) throw error;
+    return (data ?? []).length > 0;
+  },
+
+  async getResults(envelopeId, adminKey) {
+    const env = await checkAdmin(envelopeId, adminKey);
+    if (!env) return null;
+
+    const { data: packets, error } = await sb()
       .from("packets")
       .select("*")
       .eq("envelope_id", envelopeId)
       .order("claimed_at", { ascending: true, nullsFirst: false });
-    if (pErr) throw pErr;
+    if (error) throw error;
 
-    return { envelope: toEnvelope(data as EnvelopeRow), packets: (packets as PacketRow[]).map(toPacket) };
+    return { envelope: toEnvelope(env), packets: (packets as PacketRow[]).map(toPacket) };
   },
 };

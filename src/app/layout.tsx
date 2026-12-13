@@ -8,7 +8,13 @@ const beVietnam = Be_Vietnam_Pro({
   weight: ["400", "600", "800"],
 });
 
+// Link ảnh xem trước phải là URL đầy đủ. Vercel tự cấp tên miền production qua biến này.
+const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Lì xì online 🧧",
   description: "Tạo phong bao lì xì, gửi link cho bạn bè, lắc để bốc lộc đầu năm.",
 };

@@ -15,6 +15,7 @@ export const POST = withErrors(async (req: Request) => {
   const mode = body.mode === "random" ? "random" : "fixed";
   const count = Math.floor(Number(body.count));
   const amount = Math.floor(Number(body.amount));
+  const realMoney = body.realMoney === true;
 
   if (!senderName) return bad("Bạn chưa nhập tên người gửi");
   if (!(count >= 1 && count <= MAX_COUNT)) return bad(`Số bao phải từ 1 đến ${MAX_COUNT}`);
@@ -27,7 +28,7 @@ export const POST = withErrors(async (req: Request) => {
   }
 
   const values = mode === "fixed" ? splitFixed(amount, count) : splitRandom(amount, count);
-  const env = await store.createEnvelope({ senderName, message, mode, values });
+  const env = await store.createEnvelope({ senderName, message, mode, realMoney, values });
   return NextResponse.json({ id: env.id, adminKey: env.adminKey }, { status: 201 });
 });
 
