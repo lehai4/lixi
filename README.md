@@ -51,6 +51,14 @@ Mở tab ẩn danh hay trình duyệt khác là bốc thêm được; với ti�
 - Icon nằm ở `public/icon-*.png`, `src/app/icon.png`, `src/app/apple-icon.png`. Muốn đổi thì sửa rồi chạy `node scripts/gen-icons.mjs`.
 - Service worker chỉ đăng ký ở bản production (`npm run build && npm start`), lúc `npm run dev` thì không.
 
+## Bảng xếp hạng & thông báo đẩy
+
+- Sau khi bốc, người nhận thấy bảng "🏆 Ai đỏ nhất?" (chỉ tên + số tiền), tự cập nhật mỗi 5 giây.
+- Ở trang kết quả, người gửi bấm **🔔 Bật** để nhận thông báo mỗi khi có người bốc. Bấm vào thông báo mở thẳng trang kết quả.
+- Cần 3 biến môi trường `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (xem `.env.example`).
+  Thiếu thì nút thông báo tự ẩn, app vẫn chạy bình thường.
+- iPhone chỉ nhận thông báo khi đã cài app về màn hình chính (iOS 16.4+).
+
 ## Nâng cấp database
 
 Nếu đã chạy `supabase/schema.sql` từ bản cũ, chạy thêm các file trong `supabase/migrations/` theo thứ tự.
@@ -59,4 +67,3 @@ Nếu đã chạy `supabase/schema.sql` từ bản cũ, chạy thêm các file t
 
 - Chế độ "phần quà" (mỗi bao một món như "1 ly trà sữa")
 - Realtime bằng Supabase Realtime thay cho polling 3 giây
-- Thông báo đẩy khi có người bốc bao của bạn

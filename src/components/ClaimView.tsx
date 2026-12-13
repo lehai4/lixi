@@ -9,6 +9,7 @@ import type { PublicEnvelope } from "@/lib/store/types";
 import { playChime, unlockAudio } from "@/lib/sound";
 import { requestMotionPermission, useShake } from "@/lib/use-shake";
 import { BankForm } from "./BankForm";
+import { Leaderboard } from "./Leaderboard";
 import { RedEnvelope } from "./RedEnvelope";
 
 const MIN_OPEN_MS = 1200;
@@ -72,6 +73,7 @@ export function ClaimView({ envelope }: { envelope: PublicEnvelope }) {
           {envelope.realMoney && (
             <BankForm envelopeId={envelope.id} senderName={envelope.senderName} claim={claim} />
           )}
+          <Leaderboard envelopeId={envelope.id} />
         </>
       ) : (
         <>

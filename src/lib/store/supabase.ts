@@ -125,6 +125,12 @@ export const supabaseStore: Store = {
     };
   },
 
+  async getEnvelope(id) {
+    const { data, error } = await sb().from("envelopes").select("*").eq("id", id).maybeSingle();
+    if (error) throw error;
+    return data ? toEnvelope(data as EnvelopeRow) : null;
+  },
+
   async claim(envelopeId, name, deviceId, wish) {
     const { data, error } = await sb().rpc("claim_packet", {
       p_envelope_id: envelopeId,
@@ -165,6 +171,53 @@ export const supabaseStore: Store = {
       .select("id");
     if (error) throw error;
     return (data ?? []).length > 0;
+  },
+
+  async getBoard(envelopeId, deviceId) {
+    const { data, error } = await sb()
+      .from("packets")
+      .select("claimed_by, value, device_id")
+      .eq("envelope_id", envelopeId);
+    if (error) throw error;
+    const rows = (data ?? []) as Pick<PacketRow, "claimed_by" | "value" | "device_id">[];
+    if (!rows.some((r) => r.device_id === deviceId)) return null;
+    return {
+      count: rows.length,
+      entries: rows
+        .filter((r) => r.claimed_by)
+        .map((r) => ({ name: r.claimed_by!, value: r.value, me: r.device_id === deviceId }))
+        .sort((a, b) => b.value - a.value),
+    };
+  },
+
+  async addPushSubscription(envelopeId, adminKey, sub) {
+    if (!(await checkAdmin(envelopeId, adminKey))) return false;
+    const { error } = await sb()
+      .from("push_subscriptions")
+      .upsert(
+        { envelope_id: envelopeId, endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
+        { onConflict: "envelope_id,endpoint" },
+      );
+    if (error) throw error;
+    return true;
+  },
+
+  async removePushSubscription(envelopeId, endpoint) {
+    const { error } = await sb()
+      .from("push_subscriptions")
+      .delete()
+      .eq("envelope_id", envelopeId)
+      .eq("endpoint", endpoint);
+    if (error) throw error;
+  },
+
+  async getPushSubscriptions(envelopeId) {
+    const { data, error } = await sb()
+      .from("push_subscriptions")
+      .select("endpoint, p256dh, auth")
+      .eq("envelope_id", envelopeId);
+    if (error) throw error;
+    return (data ?? []) as { endpoint: string; p256dh: string; auth: string }[];
   },
 
   async getResults(envelopeId, adminKey) {

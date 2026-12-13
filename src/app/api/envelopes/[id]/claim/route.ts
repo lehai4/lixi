@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { withErrors } from "@/lib/api";
+import { notifyClaim } from "@/lib/push";
 import { store } from "@/lib/store";
 import { randomWish } from "@/lib/wishes";
 
@@ -18,6 +19,11 @@ export const POST = withErrors(async (req: Request, ctx: RouteContext<"/api/enve
   }
   if (result === "empty") {
     return NextResponse.json({ error: "Hết bao rồi, chậm chân mất rồi 😢" }, { status: 409 });
+  }
+
+  if (!result.alreadyClaimed) {
+    // Gửi thông báo sau khi đã trả kết quả, để người bốc không phải chờ.
+    after(() => notifyClaim(id, result.claimedBy, result.value).catch((err) => console.error("[push]", err)));
   }
   return NextResponse.json(result);
 });

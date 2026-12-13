@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { bankName, vietQrUrl } from "@/lib/banks";
 import { formatVnd } from "@/lib/format";
 import { readJson } from "@/lib/read-json";
+import { PushToggle } from "./PushToggle";
 import type { BankInfo } from "@/lib/store/types";
 
 interface ClaimedRow {
@@ -90,6 +91,8 @@ export function ResultsView({ id, adminKey }: { id: string; adminKey: string }) 
           {data.realMoney && " · 💸 tiền thật"}
         </p>
       </header>
+
+      <PushToggle envelopeId={id} adminKey={adminKey} />
 
       <div className={`grid gap-3 text-center ${data.realMoney ? "grid-cols-3" : "grid-cols-2"}`}>
         <Stat label="Đã bốc" value={`${data.claimed.length}/${data.count} bao`} />

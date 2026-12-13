@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { newAdminKey, newEnvelopeId } from "../ids";
-import type { Envelope, Packet, PublicEnvelope, Store } from "./types";
+import type { Envelope, Packet, PublicEnvelope, PushSubscriptionRecord, Store } from "./types";
 
 /**
  * Lưu trong bộ nhớ, dùng khi chưa cấu hình Supabase.
@@ -9,10 +9,12 @@ import type { Envelope, Packet, PublicEnvelope, Store } from "./types";
 interface MemoryDb {
   envelopes: Map<string, Envelope>;
   packets: Map<string, Packet[]>;
+  /** envelopeId → (endpoint → subscription) */
+  push: Map<string, Map<string, PushSubscriptionRecord>>;
 }
 
 const g = globalThis as unknown as { __lixiDb?: MemoryDb };
-const db: MemoryDb = (g.__lixiDb ??= { envelopes: new Map(), packets: new Map() });
+const db: MemoryDb = (g.__lixiDb ??= { envelopes: new Map(), packets: new Map(), push: new Map() });
 
 function toPublic(env: Envelope, packets: Packet[]): PublicEnvelope {
   return {
@@ -61,6 +63,10 @@ export const memoryStore: Store = {
     return toPublic(env, db.packets.get(id) ?? []);
   },
 
+  async getEnvelope(id) {
+    return db.envelopes.get(id) ?? null;
+  },
+
   // Node chạy đơn luồng và đoạn dưới không có await, nên đã nguyên tử.
   async claim(envelopeId, name, deviceId, wish) {
     const packets = db.packets.get(envelopeId);
@@ -96,6 +102,35 @@ export const memoryStore: Store = {
     if (!packet) return false;
     packet.paid = paid;
     return true;
+  },
+
+  async getBoard(envelopeId, deviceId) {
+    const packets = db.packets.get(envelopeId);
+    if (!packets || !packets.some((p) => p.deviceId === deviceId)) return null;
+    return {
+      count: packets.length,
+      entries: packets
+        .filter((p) => p.claimedBy)
+        .map((p) => ({ name: p.claimedBy!, value: p.value, me: p.deviceId === deviceId }))
+        .sort((a, b) => b.value - a.value),
+    };
+  },
+
+  async addPushSubscription(envelopeId, adminKey, sub) {
+    const env = db.envelopes.get(envelopeId);
+    if (!env || env.adminKey !== adminKey) return false;
+    db.push ??= new Map();
+    if (!db.push.has(envelopeId)) db.push.set(envelopeId, new Map());
+    db.push.get(envelopeId)!.set(sub.endpoint, sub);
+    return true;
+  },
+
+  async removePushSubscription(envelopeId, endpoint) {
+    db.push?.get(envelopeId)?.delete(endpoint);
+  },
+
+  async getPushSubscriptions(envelopeId) {
+    return [...(db.push?.get(envelopeId)?.values() ?? [])];
   },
 
   async getResults(envelopeId, adminKey) {
