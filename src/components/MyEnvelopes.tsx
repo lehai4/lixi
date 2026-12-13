@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { removeMyEnvelope, useMyEnvelopes, type MyEnvelope } from "@/lib/client-storage";
 import { formatVnd } from "@/lib/format";
+import { shareUrl } from "@/lib/site-url";
 
 /** Danh sách phong bao đã tạo trên máy này, để không bao giờ mất link xem kết quả. */
 export function MyEnvelopes() {
@@ -24,7 +25,6 @@ export function MyEnvelopes() {
 
 function Item({ env }: { env: MyEnvelope }) {
   const [copied, setCopied] = useState(false);
-  const sharePath = `/l/${env.id}`;
   const adminPath = `/l/${env.id}/ket-qua?key=${env.adminKey}`;
   const date = new Date(env.createdAt).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
 
@@ -40,7 +40,7 @@ function Item({ env }: { env: MyEnvelope }) {
       </div>
       <button
         onClick={async () => {
-          await navigator.clipboard.writeText(window.location.origin + sharePath);
+          await navigator.clipboard.writeText(shareUrl(env.id));
           setCopied(true);
           setTimeout(() => setCopied(false), 1500);
         }}

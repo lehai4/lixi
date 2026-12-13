@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { addMyEnvelope } from "@/lib/client-storage";
 import { readJson } from "@/lib/read-json";
+import { resultsUrl, shareUrl } from "@/lib/site-url";
 import { formatVnd } from "@/lib/format";
 
 type Mode = "fixed" | "random";
@@ -10,6 +11,8 @@ type Mode = "fixed" | "random";
 interface Created {
   shareUrl: string;
   adminUrl: string;
+  /** Đường dẫn tương đối để mở trong chính app (giữ nguyên danh sách phong bao trên máy). */
+  adminPath: string;
 }
 
 export function CreateForm() {
@@ -46,10 +49,10 @@ export function CreateForm() {
         realMoney,
         createdAt: new Date().toISOString(),
       });
-      const origin = window.location.origin;
       setCreated({
-        shareUrl: `${origin}/l/${data.id}`,
-        adminUrl: `${origin}/l/${data.id}/ket-qua?key=${data.adminKey}`,
+        shareUrl: shareUrl(data.id),
+        adminUrl: resultsUrl(data.id, data.adminKey),
+        adminPath: `/l/${data.id}/ket-qua?key=${encodeURIComponent(data.adminKey)}`,
       });
     } catch (err) {
       setError((err as Error).message);
@@ -68,7 +71,7 @@ export function CreateForm() {
           url={created.adminUrl}
         />
         <div className="flex gap-3">
-          <a href={created.adminUrl} className="flex-1 rounded-xl bg-tet-red py-3 text-center font-semibold text-white">
+          <a href={created.adminPath} className="flex-1 rounded-xl bg-tet-red py-3 text-center font-semibold text-white">
             Xem kết quả
           </a>
           <button

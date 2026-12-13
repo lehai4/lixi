@@ -1,6 +1,7 @@
 "use client";
 
 import confetti from "canvas-confetti";
+import Link from "next/link";
 import { useState } from "react";
 import { getDeviceId, saveClaim, useStoredClaim } from "@/lib/client-storage";
 import { readJson } from "@/lib/read-json";
@@ -121,6 +122,10 @@ export function ClaimView({ envelope }: { envelope: PublicEnvelope }) {
           </div>
         </>
       )}
+
+      <Link href="/" className="text-sm underline opacity-80 hover:opacity-100">
+        🧧 Tự gói phong bao lì xì của bạn
+      </Link>
     </main>
   );
 }

@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { bankName, vietQrUrl } from "@/lib/banks";
 import { formatVnd } from "@/lib/format";
 import { readJson } from "@/lib/read-json";
+import { shareUrl } from "@/lib/site-url";
 import { PushToggle } from "./PushToggle";
 import type { BankInfo } from "@/lib/store/types";
 
@@ -76,14 +78,22 @@ export function ResultsView({ id, adminKey }: { id: string; adminKey: string }) 
     void load();
   }
 
-  if (error && !data) return <p className="text-lg font-semibold">{error}</p>;
+  if (error && !data) {
+    return (
+      <main className="flex w-full max-w-md flex-col gap-4">
+        <BackLink />
+        <p className="text-center text-lg font-semibold">{error}</p>
+      </main>
+    );
+  }
   if (!data) return <p>Đang tải...</p>;
 
-  const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/l/${id}` : `/l/${id}`;
+  const link = shareUrl(id);
   const paidCount = data.claimed.filter((c) => c.paid).length;
 
   return (
     <main className="flex w-full max-w-md flex-col gap-5">
+      <BackLink />
       <header className="text-center">
         <h1 className="text-3xl font-extrabold text-tet-gold">Kết quả bốc lì xì</h1>
         <p className="mt-1 opacity-90">
@@ -105,7 +115,7 @@ export function ResultsView({ id, adminKey }: { id: string; adminKey: string }) 
           <p className="text-center">
             Chưa ai bốc. Gửi link{" "}
             <a href={`/l/${id}`} className="font-semibold underline">
-              {shareUrl}
+              {link}
             </a>{" "}
             cho mọi người nhé!
           </p>
@@ -175,6 +185,18 @@ function Row({ row, realMoney, onPaid }: { row: ClaimedRow; realMoney: boolean; 
           <p className="text-xs opacity-70">Chưa gửi số tài khoản.</p>
         ))}
     </li>
+  );
+}
+
+/** Về trang chủ. Cần thiết khi mở dạng app đã cài, vì không có nút Back của trình duyệt. */
+function BackLink() {
+  return (
+    <Link
+      href="/"
+      className="self-start rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25"
+    >
+      ← Trang chủ
+    </Link>
   );
 }
 
