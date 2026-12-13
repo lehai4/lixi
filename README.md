@@ -42,10 +42,21 @@ Trình duyệt không bao giờ gọi Supabase trực tiếp; mọi thứ đi qu
 Mỗi trình duyệt có một mã thiết bị lưu trong `localStorage`, mỗi mã chỉ bốc được một bao.
 Mở tab ẩn danh hay trình duyệt khác là bốc thêm được; với tiền ảo thì chấp nhận được.
 
+## Cài về máy (PWA)
+
+- `src/app/manifest.ts` → `/manifest.webmanifest`: tên, màu, icon của app.
+- `public/sw.js`: service worker. File tĩnh lấy từ cache, trang lấy từ mạng trước (mất mạng thì hiện `/offline`), API không bao giờ cache.
+  Sửa file này thì tăng `VERSION` ở đầu file để xoá cache cũ.
+- `src/components/InstallPrompt.tsx`: thẻ "Cài Lì xì về máy" ở trang chủ. Android/Chrome có nút **Cài**; iPhone hiện hướng dẫn Chia sẻ → Thêm vào MH chính.
+- Icon nằm ở `public/icon-*.png`, `src/app/icon.png`, `src/app/apple-icon.png`. Muốn đổi thì sửa rồi chạy `node scripts/gen-icons.mjs`.
+- Service worker chỉ đăng ký ở bản production (`npm run build && npm start`), lúc `npm run dev` thì không.
+
+## Nâng cấp database
+
+Nếu đã chạy `supabase/schema.sql` từ bản cũ, chạy thêm các file trong `supabase/migrations/` theo thứ tự.
+
 ## Ý tưởng làm tiếp
 
-- Gắn mã VietQR của người gửi để chuyển tiền thật
 - Chế độ "phần quà" (mỗi bao một món như "1 ly trà sữa")
-- Lưu danh sách phong bao đã tạo trên máy để không mất link kết quả
 - Realtime bằng Supabase Realtime thay cho polling 3 giây
-- Âm thanh, ảnh OG khi chia sẻ link qua Zalo/Messenger
+- Thông báo đẩy khi có người bốc bao của bạn
